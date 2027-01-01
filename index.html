@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>115-1 日文一期末測驗複習網站</title>
+  <style>
+    :root {
+      --bg-color: #121214;
+      --card-bg: #1e1e22;
+      --text-main: #f0f0f2;
+      --text-sub: #a0a0aa;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --correct: #10b981;
+      --wrong: #ef4444;
+      --border: #2e2e34;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; padding: 20px; }
+    .container { max-width: 820px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    header h1 { font-size: 1.6rem; margin-bottom: 8px; }
+    header p { color: var(--text-sub); font-size: 0.9rem; }
+    
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 24px; }
+    .filter-btn { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border); padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; transition: 0.2s; }
+    .filter-btn.active, .filter-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.85rem; color: var(--text-sub); }
+    .badge { background: #2c2c32; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; color: #93c5fd; }
+    .question-text { font-size: 1.15rem; font-weight: 600; margin-bottom: 12px; }
+    
+    .audio-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .speak-btn { background: #2a3441; color: #93c5fd; border: 1px solid #3b4a5e; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+    .speak-btn:hover { background: #374659; }
+    .speak-btn.ans-audio { background: #1c3329; color: #6ee7b7; border-color: #274f3e; }
+    .speak-btn.ans-audio:hover { background: #254537; }
+
+    .options { display: grid; gap: 8px; margin-bottom: 12px; }
+    .option-btn { text-align: left; background: #26262b; color: var(--text-main); border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 0.98rem; transition: 0.2s; display: flex; justify-content: space-between; align-items: center; }
+    .option-btn:hover { border-color: #555; }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.15); border-color: var(--correct); color: #6ee7b7; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.15); border-color: var(--wrong); color: #fca5a5; }
+    
+    .note-toggle { background: transparent; color: var(--accent); border: none; cursor: pointer; font-size: 0.88rem; padding: 4px 0; display: inline-flex; align-items: center; gap: 4px; }
+    .note-toggle:hover { text-decoration: underline; }
+    .note-box { display: none; margin-top: 10px; padding: 12px; background: #17171a; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 0.9rem; color: #d4d4d8; }
+    .note-box.show { display: block; }
+    .ans-label { font-weight: bold; color: var(--correct); margin-bottom: 4px; display: block; }
+    .speed-control { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; font-size: 0.85rem; color: var(--text-sub); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>115-1 日文一期末測驗複習網</h1>
+    <p>共 40 題 • 支援瀏覽器日文語音發音與重點補充折疊</p>
+  </header>
+
+  <div class="speed-control">
+    <span>語音速度:</span>
+    <input type="range" id="rateSlider" min="0.6" max="1.2" step="0.1" value="0.9">
+    <span id="rateValue">0.9x</span>
+  </div>
+
+  <div class="controls" id="filterBar"></div>
+  <div id="quizContainer"></div>
+</div>
+
+<script>
+const quizData = [
+  // 一.中翻日
+  { id: 1, cat: "一.中翻日", q: "招待不周。", jpSpeak: "おそまつさまでした", opts: ["A ごちそうさまでした", "B おそまつさまでした", "C おねがいします"], ans: 1, ansText: "おそまつさまでした", note: "「お粗末様でした(おそまつさまでした)」用於謙虛表示招待不周。「ごちそうさまでした」是吃飽後說謝謝招待。" },
+  { id: 2, cat: "一.中翻日", q: "到多摩川往返有10公里遠。多摩川まで( )10キロある。", jpSpeak: "多摩川までおうふく10キロある。", opts: ["A おうふく", "B かたみち", "C きょり"], ans: 0, ansText: "おうふく", note: "往復(おうふく)是「往返、來回」。片道(かたみち)是單程，距離(きょり)是距離。" },
+  { id: 3, cat: "一.中翻日", q: "澡堂比家裡的浴室舒服。( )は家のお風呂より気持ちがいい。", jpSpeak: "せんとうは家のお風呂より気持ちがいい。", opts: ["A おふろ", "B おんせん", "C せんとう"], ans: 2, ansText: "せんとう", note: "銭湯(せんとう)是指公共澡堂；温泉(おんせん)是溫泉；お風呂(おふろ)通常指家裡的浴室或泡澡。" },
+  // 二.漢字標音
+  { id: 4, cat: "二.漢字標音", q: "正月", jpSpeak: "しょうがつ", opts: ["A せいつき", "B しょうげつ", "C しょうがつ"], ans: 2, ansText: "しょうがつ", note: "正月(しょうがつ)在日文指新年、元旦期間。" },
+  { id: 5, cat: "二.漢字標音", q: "出発", jpSpeak: "しゅっぱつ", opts: ["A しゅっぱつ", "B しゅつはつ", "C しゅつばつ"], ans: 0, ansText: "しゅっぱつ", note: "注意發生促音與半濁音變化: しゅつ + はつ → しゅっぱつ。" },
+  { id: 6, cat: "二.漢字標音", q: "箱根駅伝", jpSpeak: "はこねえきでん", opts: ["A はこねえきてん", "B はこねえきでん", "C はごねえきでん"], ans: 1, ansText: "はこねえきでん", note: "「駅伝(えきでん)」為日本新年著名的接力長跑賽，伝在此念濁音でん。" },
+  // 三.外來語
+  { id: 7, cat: "三.外來語", q: "アルバイト", jpSpeak: "アルバイト", opts: ["A 打工", "B 公寓", "C 百貨公司"], ans: 0, ansText: "アルバイト", note: "源自德文 Arbeit，在日文指打工、兼職。" },
+  { id: 8, cat: "三.外來語", q: "コンビニ", jpSpeak: "コンビニ", opts: ["A 廁所", "B 便利商店", "C 百貨公司"], ans: 1, ansText: "コンビニ", note: "コンビニエンスストア(convenience store)的簡稱。" },
+  { id: 9, cat: "三.外來語", q: "跑步機", jpSpeak: "ルームランナー", opts: ["A ルームランナー", "B ランニングウェア", "C ランリングマーシン"], ans: 0, ansText: "ルームランナー", note: "ルームランナー(room runner)為日本常用的和製英語，也常用トレッドミル。" },
+  // 四.日翻中
+  { id: 10, cat: "四.日翻中", q: "そうだん", jpSpeak: "そうだん", opts: ["A 招呼", "B 商量", "C 相當"], ans: 1, ansText: "そうだん", note: "漢字為「相談(そうだん)」，意思是商量、討論、諮詢。" },
+  { id: 11, cat: "四.日翻中", q: "しゅつじょう", jpSpeak: "しゅつじょう", opts: ["A 出場", "B 出差", "C 主修"], ans: 0, ansText: "しゅつじょう", note: "漢字為「出場(しゅつじょう)」，指出賽、登場。出差是しゅっちょう(出張)。" },
+  { id: 12, cat: "四.日翻中", q: "うんてん", jpSpeak: "うんてん", opts: ["A 陰天", "B 練習", "C 駕駛"], ans: 2, ansText: "うんてん", note: "漢字為「運転(うんてん)」，指開車、駕駛、運轉。" },
+  // 五.數字
+  { id: 13, cat: "五.數字", q: "8390", jpSpeak: "はっせんさんびゃくきゅうじゅう", opts: ["A はっせんさんびゃくきゅうじゅう", "B はちせんさんびゃくきゅうじゅう", "C はっせんさんひゃくじゅうきゅう"], ans: 0, ansText: "はっせんさんびゃくきゅうじゅう", note: "8000 要促音變為はっせん，300 要濁音變為さんびゃく。" },
+  { id: 14, cat: "五.數字", q: "ひゃくじゅうにまんさんぜんななじゅう", jpSpeak: "ひゃくじゅうにまんさんぜんななじゅう", opts: ["A 1203070", "B 1123070", "C 1230700"], ans: 1, ansText: "ひゃくじゅうにまんさんぜんななじゅう", note: "拆解: ひゃくじゅうにまん(112万 = 1,120,000) + さんぜん(3,000) + ななじゅう(70) = 1,123,070。" },
+  // 六.時間
+  { id: 15, cat: "六.時間", q: "11:24", jpSpeak: "じゅういちじにじゅうよんぷん", opts: ["A じゅういちじにじゅうよんぷん", "B いちじよんぷん", "C じゅうしちじじゅうよんふん"], ans: 0, ansText: "じゅういちじにじゅうよんぷん", note: "4分念よんぷん(半濁音)，24分就是にじゅうよんぷん。" },
+  { id: 16, cat: "六.時間", q: "ごごよじさんじゅっぷん", jpSpeak: "ごごよじさんじゅっぷん", opts: ["A 午前8：30", "B 午後4：30", "C 夜9：13", "D 朝4：13"], ans: 1, ansText: "ごごよじさんじゅっぷん", note: "午後(ごご)是下午，4點念よじ(不是よんじ)，30分念さんじゅっぷん或はん。" },
+  // 七.日期
+  { id: 17, cat: "七.日期", q: "10/10", jpSpeak: "じゅうがつとおか", opts: ["A じゅうがつじゅうにち", "B しがつここのか", "C じゅうがつとおか"], ans: 2, ansText: "じゅうがつとおか", note: "10日為特殊讀音「とおか」，必須背起來。" },
+  { id: 18, cat: "七.日期", q: "くがつさんじゅうにちはきん曜日です。じゅうがつよっかは何曜日ですか。", jpSpeak: "くがつさんじゅうにちはきんようびです。じゅうがつよっかはなんようびですか。", opts: ["A にち曜日", "B か曜日", "C げつ曜日"], ans: 1, ansText: "かようび", note: "9月有30天。9/30(五) → 10/1(六) → 10/2(日) → 10/3(一) → 10/4(二，火曜日/かようび)。" },
+  // 八.問答
+  { id: 19, cat: "八.問答", q: "定食屋で680円のメンチカツ定食をひとつと450円のビールをふたつと30円の餃子をやっつ注文しましたが、全部でいくらですか。", jpSpeak: "680円のメンチカツ定食をひとつと、450円のビールをふたつと、30円の餃子をやっつ注文しましたが、全部でいくらですか。", opts: ["A 1160円です。", "B 1820円です。", "C 1610円です。"], ans: 1, ansText: "せんはっぴゃくにじゅうえんです。", note: "ひとつ(1) + ふたつ(2) + やっつ(8)。計算: 680×1 + 450×2 + 30×8 = 680 + 900 + 240 = 1820。" },
+  { id: 20, cat: "八.問答", q: "今日、お昼は0.8キロのごはんをみっつと1.4キロのハンバーグをふたつと0.2キロのりんごをよっつ食べましたが、全部で何キロ食べましたか。", jpSpeak: "0.8キロのごはんをみっつと、1.4キロのハンバーグをふたつと、0.2キロのりんごをよっつ食べましたが、全部で何キロ食べましたか。", opts: ["A 6キロです。", "B 5.2キロです。", "C 2.4キロです。"], ans: 0, ansText: "ろっきろです。", note: "みっつ(3) + ふたつ(2) + よっつ(4)。計算: 0.8×3 + 1.4×2 + 0.2×4 = 2.4 + 2.8 + 0.8 = 6キロ。" },
+  // 九.形容詞
+  { id: 21, cat: "九.形容詞", q: "「本気」(ほんき)的敬體否定過去式為何?", jpSpeak: "ほんきではありませんでした。", opts: ["A 本気じゃないでした。", "B 本気でした。", "C 本気ではありませんでした。"], ans: 2, ansText: "本気ではありませんでした。", note: "「本気」是な形容詞，敬體否定過去式為「〜ではありませんでした」或「〜じゃありませんでした」。" },
+  { id: 22, cat: "九.形容詞", q: "「寒い」(さむい)的敬體過去式為何?", jpSpeak: "さむかったです。", opts: ["A 寒かったです。", "B 寒くかったです。", "C 寒いでした。"], ans: 0, ansText: "寒かったです。", note: "い形容詞去い加かったです。不可直接加でした。" },
+  { id: 23, cat: "九.形容詞", q: "「嫌い」(きらい)的敬體否定式為何?", jpSpeak: "きらいじゃありません。", opts: ["A 嫌いくないです。", "B 嫌くないです。", "C 嫌いじゃありません。"], ans: 2, ansText: "嫌いじゃありません。", note: "「嫌い」雖然結尾是い，但它是な形容詞！否定要用「じゃありません/ではありません」。" },
+  { id: 24, cat: "九.形容詞", q: "「いい」的敬體否定過去式為何?", jpSpeak: "よくなかったです。", opts: ["A よくなかったです。", "B いくありませんでした。", "C よくないでした。"], ans: 0, ansText: "よくなかったです。", note: "「いい」變化時需改用原形「よい」去変化，否定過去式為「よくなかったです」或「よくありませんでした」。" },
+  { id: 25, cat: "九.形容詞", q: "「有名」(ゆうめい)的敬體過去式為何?", jpSpeak: "ゆうめいでした。", opts: ["A 有名でした。", "B 有名かったです。", "C 有名くかったです。"], ans: 0, ansText: "有名でした。", note: "「有名」是な形容詞，直接加でした即可。" },
+  // 十.動詞分類
+  { id: 26, cat: "十.動詞分類", q: "死ぬ(しぬ)", jpSpeak: "しぬ", opts: ["A I", "B II", "C III"], ans: 0, ansText: "しぬ", note: "第 I 類動詞(五段動詞)，也是現代日文中唯一以「ぬ」結尾的動詞。" },
+  { id: 27, cat: "十.動詞分類", q: "見違える(みまちがえる)", jpSpeak: "みまちがえる", opts: ["A I", "B II", "C III"], ans: 1, ansText: "みまちがえる", note: "る前面為「え(e)」段音(がえ)，屬於第 II 類動詞(一段動詞)。" },
+  { id: 28, cat: "十.動詞分類", q: "戻る(もどる)", jpSpeak: "もどる", opts: ["A I", "B II", "C III"], ans: 0, ansText: "もどる", note: "る前面為「お(o)」段音(ど)，屬於第 I 類動詞(五段動詞)。" },
+  { id: 29, cat: "十.動詞分類", q: "帰る(かえる)", jpSpeak: "かえる", opts: ["A I", "B II", "C III"], ans: 0, ansText: "かえる", note: "例外！雖然る前面是え段音，但「帰る(かえる)」是必須背起來的第 I 類動詞(歸ります)。" },
+  { id: 30, cat: "十.動詞分類", q: "承諾する(しょうだくする)", jpSpeak: "しょうだくする", opts: ["A I", "B II", "C III"], ans: 2, ansText: "しょうだくする", note: "「〜する」結尾的動詞皆屬於第 III 類動詞(サ行變格動詞)。" },
+  // 十一.動詞變化
+  { id: 31, cat: "十一.動詞變化", q: "請選出「始まる」(はじまる)的敬體過去式。", jpSpeak: "はじまりました。", opts: ["A 始まりました。", "B 始まかったです。", "C 始まりましたです。"], ans: 0, ansText: "始まりました。", note: "第 I 類動詞「始まる」→ 始まり → 始まりました。" },
+  { id: 32, cat: "十一.動詞變化", q: "請選出「ついて来る」(ついてくる)的敬體否定過去式。", jpSpeak: "ついてきませんでした。", opts: ["A ついてきませんでした。", "B ついてくませんでした。", "C ついてきなかったです。"], ans: 0, ansText: "ついてきませんでした。", note: "「来る(くる)」是第 III 類動詞，ます形為「きます」，否定過去式為「きませんでした」。" },
+  { id: 33, cat: "十一.動詞變化", q: "請選出「唆す」(そそのかす)的敬體肯定現在式。", jpSpeak: "そそのかします。", opts: ["A 唆しです。", "B 唆すます。", "C 唆します。"], ans: 2, ansText: "唆します。", note: "第 I 類動詞「す」轉為い段音「し」+ ます → 唆します。" },
+  { id: 34, cat: "十一.動詞變化", q: "請選出「着く」(つく)的敬體過去式。", jpSpeak: "つきました。", opts: ["A 着くかったです。", "B 着きました。", "C 着きでした。"], ans: 1, ansText: "着きました。", note: "第 I 類動詞「く」轉為い段音「き」+ ました → 着きました。" },
+  { id: 35, cat: "十一.動詞變化", q: "請選出「心配する」(しんぱいする)的敬體否定式。", jpSpeak: "しんぱいしません。", opts: ["A 心配しませんです。", "B 心配すません。", "C 心配しません。"], ans: 2, ansText: "心配しません。", note: "第 III 類動詞「する」→ します → 否定式「しません」。" },
+  { id: 36, cat: "十一.動詞變化", q: "請選出「知る」(しる)的敬體否定過去式。", jpSpeak: "しりませんでした。", opts: ["A 知りませんでした。", "B 知ませんでした。", "C 知くなかったです。"], ans: 0, ansText: "知りませんでした。", note: "例外！第 I 類動詞「知る」→ 知り → 否定過去式「知りませんでした」。" },
+  { id: 37, cat: "十一.動詞變化", q: "請選出「作る」(つくる)的敬體過去式。", jpSpeak: "つくりました。", opts: ["A 作りでした。", "B 作ました。", "C 作りました。"], ans: 2, ansText: "作りました。", note: "第 I 類動詞「る」轉為い段音「り」+ ました → 作りました。" },
+  { id: 38, cat: "十一.動詞變化", q: "請選出「間に合う」(まにあう)的敬體否定過去式。", jpSpeak: "まにあいませんでした。", opts: ["A 間に合ませんでした。", "B 間に合いなかったです。", "C 間に合いませんでした。"], ans: 2, ansText: "間に合いませんでした。", note: "第 I 類動詞「合う」→ 合い → 否定過去式「間に合いませんでした」。" },
+  { id: 39, cat: "十一.動詞變化", q: "請選出「気になる」(きになる)的敬體否定式。", jpSpeak: "きになりません。", opts: ["A 気にならないません。", "B 気になりません。", "C 気にならないです。"], ans: 1, ansText: "気になりません。", note: "題目問「敬體否定式」，標準ます形否定為「気になりません」。" },
+  { id: 40, cat: "十一.動詞變化", q: "請選出「入れる」(いれる)的敬體肯定現在式。", jpSpeak: "いれます。", opts: ["A 入れるです。", "B 入れります。", "C 入れます。"], ans: 2, ansText: "入れます。", note: "第 II 類動詞(一段動詞)，直接去る加ます → 入れます。" }
+];
+
+const categories = ["全部", ...new Set(quizData.map(q => q.cat))];
+let currentCat = "全部";
+
+const rateSlider = document.getElementById("rateSlider");
+const rateValue = document.getElementById("rateValue");
+rateSlider.addEventListener("input", () => {
+  rateValue.textContent = rateSlider.value + "x";
+});
+
+function speakJapanese(text) {
+  if (!("speechSynthesis" in window)) {
+    alert("你的瀏覽器不支援語音朗讀功能。");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "ja-JP";
+  utter.rate = parseFloat(rateSlider.value);
+  window.speechSynthesis.speak(utter);
+}
+
+function renderFilters() {
+  const bar = document.getElementById("filterBar");
+  bar.innerHTML = "";
+  categories.forEach(cat => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (cat === currentCat ? " active" : "");
+    btn.textContent = cat;
+    btn.onclick = () => {
+      currentCat = cat;
+      renderFilters();
+      renderQuiz();
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function renderQuiz() {
+  const container = document.getElementById("quizContainer");
+  container.innerHTML = "";
+  const filtered = currentCat === "全部" ? quizData : quizData.filter(q => q.cat === currentCat);
+
+  filtered.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="card-header">
+        <span>第 ${item.id} 題</span>
+        <span class="badge">${item.cat}</span>
+      </div>
+      <div class="question-text">${item.q}</div>
+      <div class="audio-bar">
+        <button class="speak-btn" onclick="speakJapanese('${item.jpSpeak.replace(/'/g, "\\'")}')">🔊 聽題目/單字</button>
+        <button class="speak-btn ans-audio" onclick="speakJapanese('${item.ansText.replace(/'/g, "\\'")}')">🔊 聽正確發音</button>
+      </div>
+      <div class="options" id="opts-${item.id}"></div>
+      <button class="note-toggle" onclick="toggleNote(${item.id})">💡 查看答案與補充說明</button>
+      <div class="note-box" id="note-${item.id}">
+        <span class="ans-label">正解: ${item.opts[item.ans]}</span>
+        <div>${item.note}</div>
+      </div>
+    `;
+
+    const optsDiv = card.querySelector(`#opts-${item.id}`);
+    item.opts.forEach((optText, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = optText;
+      btn.onclick = () => {
+        // 清除該題先前狀態
+        Array.from(optsDiv.children).forEach(b => b.classList.remove("correct", "wrong"));
+        if (idx === item.ans) {
+          btn.classList.add("correct");
+          speakJapanese(item.ansText);
+        } else {
+          btn.classList.add("wrong");
+          optsDiv.children[item.ans].classList.add("correct");
+        }
+        document.getElementById(`note-${item.id}`).classList.add("show");
+      };
+      optsDiv.appendChild(btn);
+    });
+
+    container.appendChild(card);
+  });
+}
+
+function toggleNote(id) {
+  const box = document.getElementById(`note-${id}`);
+  box.classList.toggle("show");
+}
+
+renderFilters();
+renderQuiz();
+</script>
+</body>
+</html>
